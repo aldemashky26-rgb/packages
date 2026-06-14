@@ -1,0 +1,27 @@
+name: app_initializer_brick
+description: Generates AppInitializer bootstrap logic for Flutter apps.
+
+version: 0.1.0+1
+
+environment:
+  mason: ">=0.1.0-dev.57"
+
+vars:
+  app_package:
+    type: string
+    description: The Dart package name of the app (used for imports)
+    prompt: "App package name (e.g. my_app):"
+    default: my_app
+
+  app_widget_import:
+    type: string
+    description: Relative import path (from lib/) to the root app widget.
+    prompt: "App widget import (e.g. core/app/app.dart):"
+    default: core/app/app.dart
+
+  app_widget_class:
+    type: string
+    description: Root app widget class name."
+    prompt: "App widget class name:"
+    default: MyApp
+

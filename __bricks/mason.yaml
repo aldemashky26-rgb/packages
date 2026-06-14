@@ -1,0 +1,7 @@
+bricks:
+  structure_brick:
+    path: structure_brick
+  providers_brick:
+    path: providers_brick
+  app_initializer_brick:
+    path: app_initializer_brick

@@ -1,0 +1,270 @@
+---
+description: Flutter package creation conventions and structure patterns
+alwaysApply: true
+---
+
+# Flutter Package Creation Formula
+
+This rule defines the standard patterns for creating reusable Flutter packages in this monorepo.
+
+## Core Philosophy
+
+1. **Framework Agnostic**: No Riverpod/GetIt providers inside packages. Packages provide interfaces and business logic only.
+2. **Dependency Inversion**: Apps wire dependencies using their chosen DI framework.
+3. **Interface-First Design**: Define abstract classes, then concrete implementations.
+4. **Type Safety**: Leverage Dart's type system for compile-time guarantees.
+5. **Testability**: Every package includes comprehensive test suites.
+
+## Package Structure
+
+```
+package_name/
+├── package_name.dart          # Root export (exports lib/*.dart)
+├── lib/
+│   ├── package_name.dart      # Main barrel export OR individual modules
+│   ├── module_a/
+│   │   ├── module_a.index.dart    # Barrel file for module
+│   │   ├── feature_interface.dart  # Abstract class/interface
+│   │   ├── feature_impl.dart       # Concrete implementation
+│   │   └── providers/
+│   │       └── IMPLEMENTATION_README.md  # App-level setup guide
+│   └── module_b/
+│       └── ...
+├── test/
+│   └── module_a/              # Mirrors lib structure
+│       └── feature_test.dart
+├── pubspec.yaml
+├── README.md
+├── SETUP.md                   # Detailed setup instructions
+├── CHANGELOG.md
+├── LICENSE
+├── analysis_options.yaml
+└── build.yaml                 # If using code generation
+```
+
+## File Naming Conventions
+
+| Type | Pattern | Example |
+|------|---------|---------|
+| Barrel exports | `*.index.dart` | `storage.index.dart` |
+| Interfaces | `i_*.dart` or descriptive | `storage_client.dart` |
+| Implementations | `*_client.dart`, `*_impl.dart` | `dio_network_client.dart` |
+| Exceptions | `*_exception.dart` or `*_exceptions.dart` | `network_exceptions.dart` |
+| Tests | `*_test.dart` | `storage_client_test.dart` |
+| Generated files | `*.g.dart`, `*.freezed.dart` | `api_result.freezed.dart` |
+
+## Documentation Requirements
+
+### README.md Structure
+```markdown
+# Package Name - Setup Guide
+
+Brief description emphasizing what it provides and what it DOESN'T include.
+
+## Installation
+pubspec.yaml snippet with peer dependencies
+
+## What's Included
+Numbered list of features with brief descriptions
+
+## Setup Instructions
+Link to SETUP.md
+```
+
+### SETUP.md Structure
+```markdown
+## Setup Instructions
+
+### 1. Feature Setup
+#### Step 1: Create provider file
+Code example with full imports and annotations
+
+#### Step 2: Wire in main.dart
+Integration example
+
+#### Usage
+Practical usage examples
+
+### 2. Next Feature Setup
+...
+
+## Project Structure
+ASCII tree showing expected app structure after setup
+
+## Troubleshooting
+Common issues and solutions
+```
+
+### IMPLEMENTATION_README.md (in providers/ folders)
+Explain why providers aren't included and provide copy-paste ready code for app-level setup.
+
+## Interface Design Pattern
+
+```dart
+/// Interface - defines the contract
+abstract class StorageClient {
+  /// Doc comments explaining supported types, behavior
+  Future<void> write<T>({required String key, required T value});
+  FutureOr<T?> read<T>({required String key});
+  Future<void> delete({required String key});
+  Future<void> clear();
+  Future<bool> contains({required String key});
+}
+
+/// Implementation - depends on external package
+class SharedPreferencesStorageClient implements StorageClient {
+  final SharedPreferences _prefs;
+  SharedPreferencesStorageClient(this._prefs);
+  // ... implementation
+}
+```
+
+## Exception Hierarchy Pattern
+
+```dart
+/// Base exception with common fields
+class PackageException implements Exception {
+  final String message;
+  final int? statusCode;
+  final dynamic error;
+
+  PackageException({required this.message, this.statusCode, this.error});
+
+  @override
+  String toString() => 'PackageException: $message';
+}
+
+/// Typed subclasses for specific handling
+class SpecificException extends PackageException {
+  SpecificException({String? message})
+    : super(message: message ?? 'Default message');
+}
+```
+
+## Export Strategy
+
+### Root Export (package_name.dart)
+```dart
+export 'lib/module_a.dart';
+export 'lib/module_b.dart';
+```
+
+### Module Export (lib/module.dart)
+```dart
+export 'module/module.index.dart';
+```
+
+### Barrel File (module.index.dart)
+```dart
+export 'feature_interface.dart';
+export 'feature_impl.dart';
+export 'exceptions.dart';
+```
+
+## pubspec.yaml Pattern
+
+```yaml
+name: package_name
+description: "Clear, useful description"
+version: 0.0.1
+homepage:
+
+environment:
+  sdk: ^3.9.2
+  flutter: ">=1.17.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # External packages with pinned versions
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  mocktail: ^1.0.4       # For mocking
+  build_runner: ^2.4.14  # If using code gen
+```
+
+## Code Generation (if applicable)
+
+### build.yaml
+```yaml
+targets:
+  $default:
+    builders:
+      package_name|generator_name:
+        enabled: true
+        generate_for:
+          - lib/**/*_pattern.dart
+
+builders:
+  generator_name:
+    import: "package:package_name/path/to/generator.dart"
+    builder_factories: ["generatorFunction"]
+    build_extensions: { ".dart": [".generated.dart"] }
+    build_to: source
+    auto_apply: dependents
+```
+
+### Annotations
+```dart
+class FeatureAnnotation {
+  final String requiredField;
+  final bool optionalField;
+
+  const FeatureAnnotation({
+    required this.requiredField,
+    this.optionalField = false,
+  });
+}
+```
+
+## Testing Pattern
+
+```dart
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+
+// Mocks
+class MockDependency extends Mock implements Dependency {}
+
+void main() {
+  group('FeatureName', () {
+    late MockDependency mockDep;
+    late FeatureClass sut; // System Under Test
+
+    setUp(() {
+      mockDep = MockDependency();
+      sut = FeatureClass(mockDep);
+    });
+
+    test('should do expected behavior', () {
+      // Arrange
+      when(() => mockDep.method()).thenReturn(value);
+
+      // Act
+      final result = sut.doSomething();
+
+      // Assert
+      expect(result, expectedValue);
+      verify(() => mockDep.method()).called(1);
+    });
+  });
+}
+```
+
+## Checklist for New Packages
+
+- [ ] Package follows folder structure above
+- [ ] Root export file created
+- [ ] Barrel files (`.index.dart`) for each module
+- [ ] Abstract interfaces defined before implementations
+- [ ] Exception hierarchy extends base exception
+- [ ] `providers/IMPLEMENTATION_README.md` with app-level setup
+- [ ] README.md with installation and features
+- [ ] SETUP.md with step-by-step instructions and code examples
+- [ ] Comprehensive tests in `/test/` mirroring lib structure
+- [ ] `analysis_options.yaml` configured
+- [ ] `build.yaml` if using code generation
+- [ ] CHANGELOG.md and LICENSE included

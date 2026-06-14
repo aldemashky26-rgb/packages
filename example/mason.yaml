@@ -1,0 +1,13 @@
+bricks:
+  structure_brick:
+    git:
+      url: "https://gitlab.com/AdnanKuZ/packages.git"
+      path: __bricks/structure_brick
+  providers_brick:
+    git:
+      url: "https://gitlab.com/AdnanKuZ/packages.git"
+      path: __bricks/providers_brick
+  app_initializer_brick:
+    git:
+      url: "https://gitlab.com/AdnanKuZ/packages.git"
+      path: __bricks/app_initializer_brick

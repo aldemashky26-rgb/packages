@@ -1,0 +1,164 @@
+---
+description: Clean architecture feature module structure
+globs: "**/features/**/*.dart"
+alwaysApply: false
+---
+
+# Clean Architecture Feature Module
+
+Standard structure for feature modules using clean architecture layers.
+
+## Feature Structure
+
+```
+feature_name/
+├── feature_name.feature.dart     # Feature barrel export
+└── src/
+    ├── application/
+    │   ├── application.index.dart
+    │   ├── feature_name.api.dart      # Public API/Controller
+    │   └── feature_name.facade.dart   # Facade pattern (optional)
+    ├── data/
+    │   ├── data.index.dart
+    │   ├── locale/
+    │   │   ├── locale.index.dart
+    │   │   ├── feature_name.keys.dart    # Translation keys
+    │   │   └── feature_name.locale.dart  # Locale strings
+    │   ├── remote/
+    │   │   ├── remote.index.dart
+    │   │   ├── feature_name.remote.dart  # DataSource (extends BaseDataSource)
+    │   │   └── feature_name.routes.dart  # API endpoint constants
+    │   └── repositories/
+    │       ├── repositories.index.dart
+    │       └── feature_name.repository.dart  # Implements interface
+    ├── domain/
+    │   ├── domain.index.dart
+    │   ├── params/
+    │   │   └── params.index.dart         # Request params/DTOs
+    │   └── repositories/
+    │       ├── repositories.index.dart
+    │       └── i_feature_name.repository.dart  # Interface
+    └── presentation/
+        ├── presentation.index.dart
+        ├── pages/
+        │   └── pages.index.dart
+        └── widgets/
+            └── widgets.index.dart
+```
+
+## Layer Responsibilities
+
+### Domain Layer (innermost)
+- Pure Dart, no Flutter/framework dependencies
+- Entities, repository interfaces, use case params
+- **Repository interfaces** prefixed with `i_`
+
+### Data Layer
+- Implements domain interfaces
+- Remote data sources (API calls via BaseDataSource)
+- Local data (cache, storage)
+- Model mapping (JSON to domain entities)
+
+### Application Layer
+- Orchestrates domain use cases
+- State management logic
+- Public API for presentation layer
+
+### Presentation Layer
+- Flutter widgets and pages
+- UI-only concerns
+- Uses `@RouteAnnotation` for routing
+
+## Naming Conventions
+
+| Layer | File Pattern | Class Pattern |
+|-------|--------------|---------------|
+| Remote | `feature.remote.dart` | `FeatureRemote extends BaseDataSource` |
+| Routes | `feature.routes.dart` | `FeatureRoutes` (static constants) |
+| Repository Interface | `i_feature.repository.dart` | `IFeatureRepository` |
+| Repository Impl | `feature.repository.dart` | `FeatureRepository extends BaseRepository` |
+| Page | `feature_page.dart` | `FeaturePage` with `@RouteAnnotation` |
+
+## Data Source Pattern
+
+```dart
+class FeatureRemote extends BaseDataSource {
+  FeatureRemote(super.client);
+
+  Future<Map<String, dynamic>> getItems() async {
+    return makeRequest(
+      endpoint: FeatureRoutes.items,
+      method: NetworkMethod.get,
+    );
+  }
+
+  Future<Map<String, dynamic>> createItem(Map<String, dynamic> data) async {
+    return makeRequest(
+      endpoint: FeatureRoutes.items,
+      method: NetworkMethod.post,
+      data: data,
+    );
+  }
+}
+```
+
+## Repository Pattern
+
+```dart
+// Domain - Interface
+abstract class IFeatureRepository {
+  Future<List<ItemModel>> getItems();
+  Future<ItemModel> createItem(CreateItemParams params);
+}
+
+// Data - Implementation
+class FeatureRepository extends BaseRepository implements IFeatureRepository {
+  final FeatureRemote _remote;
+  FeatureRepository(this._remote);
+
+  @override
+  Future<List<ItemModel>> getItems() async {
+    return repositoryList(
+      () => _remote.getItems(),
+      ItemModel.fromJson,
+      dataKey: 'data',
+    );
+  }
+
+  @override
+  Future<ItemModel> createItem(CreateItemParams params) async {
+    return repository(
+      () => _remote.createItem(params.toJson()),
+      modelParser: ItemModel.fromJson,
+      dataKey: 'data',
+    );
+  }
+}
+```
+
+## Routes Constants
+
+```dart
+class FeatureRoutes {
+  static const String items = '/items';
+  static String itemById(String id) => '/items/$id';
+}
+```
+
+## Provider Setup (App Level)
+
+```dart
+// Remote provider
+@riverpod
+FeatureRemote featureRemote(FeatureRemoteRef ref) {
+  final client = ref.watch(networkClientProvider);
+  return FeatureRemote(client);
+}
+
+// Repository provider
+@riverpod
+IFeatureRepository featureRepository(FeatureRepositoryRef ref) {
+  final remote = ref.watch(featureRemoteProvider);
+  return FeatureRepository(remote);
+}
+```

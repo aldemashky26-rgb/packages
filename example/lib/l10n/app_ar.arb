@@ -1,0 +1,16 @@
+{
+  "@@locale": "ar",
+  "appTitle": "بلك أوت",
+  "@appTitle": {
+    "description": "عنوان التطبيق"
+  },
+  "welcome": "مرحباً",
+  "@welcome": {
+    "description": "رسالة الترحيب"
+  },
+  "hello": "مرحبا",
+  "@hello": {
+    "description": "رسالة التحية"
+  }
+}
+

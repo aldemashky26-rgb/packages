@@ -1,0 +1,17 @@
+targets:
+  $default:
+    builders:
+      core|route_generator:
+        enabled: true
+        generate_for:
+          - lib/**/*_page.dart
+          - lib/**/*_screen.dart # Page file name should end with _page.dart or _screen.dart
+
+builders:
+  route_generator:
+    import: "package:core/router/generator/route_generator.dart" # builder function path, the file must export a function matching builder_factories 
+    builder_factories: ["routeGenerator"] 
+    build_extensions: { ".dart": [".route.dart"] }
+    build_to: source
+    auto_apply: dependents # When any package depends on core, automatically run this builder in that package
+
